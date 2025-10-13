@@ -1,0 +1,60 @@
+{
+  "name": "lightspeedwp/defaults",
+  "description": "Default development tools and configurations for LightSpeedWP projects",
+  "type": "project",
+  "license": "GPL-3.0-or-later",
+  "authors": [
+    {
+      "name": "LightSpeedWP",
+      "homepage": "https://lightspeedwp.com"
+    }
+  ],
+  "require": {
+    "php": ">=7.4"
+  },
+  "require-dev": {
+    "squizlabs/php_codesniffer": "^3.7",
+    "wp-coding-standards/wpcs": "^3.0",
+    "phpcompatibility/phpcompatibility-wp": "^2.1",
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+    "phpstan/phpstan": "^1.10",
+    "phpunit/phpunit": "^9.6 || ^10.0",
+    "mockery/mockery": "^1.6",
+    "brain/monkey": "^2.6"
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "sort-packages": true,
+    "optimize-autoloader": true,
+    "classmap-authoritative": true
+  },
+  "scripts": {
+    "lint": "phpcs",
+    "lint:fix": "phpcbf",
+    "test": "phpunit",
+    "analyze": "phpstan analyse",
+    "install-codestandards": [
+      "Dealerdirect\\Composer\\Plugin\\Installers\\PHPCodeSniffer\\Plugin::run"
+    ],
+    "post-install-cmd": [
+      "@install-codestandards"
+    ],
+    "post-update-cmd": [
+      "@install-codestandards"
+    ]
+  },
+  "scripts-descriptions": {
+    "lint": "Run PHP CodeSniffer to check coding standards",
+    "lint:fix": "Run PHP Code Beautifier and Fixer to automatically fix coding standard violations",
+    "test": "Run PHPUnit tests",
+    "analyze": "Run PHPStan static analysis"
+  },
+  "support": {
+    "issues": "https://github.com/lightspeedwp/defaults/issues",
+    "source": "https://github.com/lightspeedwp/defaults"
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

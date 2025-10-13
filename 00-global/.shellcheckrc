@@ -1,0 +1,35 @@
+# ShellCheck configuration for LightSpeedWP projects
+# See: https://www.shellcheck.net/wiki/
+
+# Disable specific checks that are too strict for our use case
+disable=SC1091  # Not following sourced files
+disable=SC2034  # Variable appears unused
+disable=SC2086  # Double quote to prevent globbing and word splitting
+disable=SC2155  # Declare and assign separately to avoid masking return values
+
+# Enable additional checks
+enable=add-default-case
+enable=avoid-nullary-conditions
+enable=check-extra-masked-returns
+enable=check-set-e-suppressed
+enable=deprecate-which
+enable=quote-safe-variables
+enable=require-double-brackets
+
+# Set shell dialect (bash is most common in WordPress environments)
+shell=bash
+
+# External source paths (for libraries and common scripts)
+source-path=SCRIPTDIR
+source-path=/usr/local/lib
+source-path=/opt/local/lib
+
+# Include directories for external sources
+# source-path=./lib
+# source-path=../shared-scripts
+
+# Severity levels:
+# error: will cause shellcheck to exit with non-zero code
+# warning: default level
+# info: informational messages
+# style: style suggestions

@@ -1,0 +1,77 @@
+# Spectral API linting configuration for LightSpeedWP projects
+# Spectral is an open-source API style guide enforcer and linter
+
+extends:
+  - "@stoplight/spectral-formats:oas3"
+  - "@stoplight/spectral-formats:asyncapi2"
+
+documentationUrl: https://meta.stoplight.io/docs/spectral
+
+rules:
+  # OpenAPI specific rules
+  operation-description: error
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-operationId-valid-in-url: error
+  operation-summary: error
+  operation-tags: error
+  
+  # Path rules
+  path-keys-no-trailing-slash: error
+  path-not-include-query: error
+  path-declarations-must-exist: error
+  
+  # Parameter rules
+  operation-parameters: error
+  path-params: error
+  
+  # Response rules
+  operation-success-response: error
+  
+  # Security rules
+  operation-security-defined: error
+  
+  # Schema rules
+  typed-enum: error
+  
+  # Tag rules
+  openapi-tags: error
+  openapi-tags-alphabetical: warn
+  
+  # Info rules
+  info-contact: error
+  info-description: error
+  info-license: error
+  
+  # Custom rules for WordPress/REST API conventions
+  wordpress-namespace-format:
+    description: WordPress REST API namespaces should follow wp/v2 pattern
+    given: "$.paths[*]"
+    then:
+      function: pattern
+      functionOptions:
+        match: "^/(wp|wp-json)/(v[0-9]+|[a-z-]+/v[0-9]+)/"
+    severity: warn
+    
+  wordpress-endpoint-kebab-case:
+    description: WordPress endpoints should use kebab-case
+    given: "$.paths.*~"
+    then:
+      function: pattern
+      functionOptions:
+        match: "^[a-z0-9-/{}]+$"
+    severity: error
+
+# Override severity for specific rules
+overrides:
+  - files:
+    - "**/*.yaml"
+    - "**/*.yml"
+    rules:
+      parser: error
+      
+  - files:
+    - "**/swagger.json"
+    - "**/openapi.json"
+    rules:
+      parser: error

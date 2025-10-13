@@ -1,0 +1,223 @@
+name: CI - Linting and Code Quality
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+jobs:
+  # PHP Linting with PHPCS and WordPress standards
+  php-lint:
+    name: PHP Linting
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: ['7.4', '8.0', '8.1', '8.2']
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+          tools: composer, cs2pr
+          
+      - name: Validate composer.json
+        run: composer validate --strict
+        
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+        
+      - name: Cache Composer packages
+        uses: actions/cache@v3
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+          
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-suggest
+        
+      - name: Run PHPCS
+        run: composer lint -- --report=checkstyle | cs2pr
+        
+      - name: Run PHPStan (if configured)
+        run: |
+          if [ -f phpstan.neon ] || [ -f phpstan.neon.dist ]; then
+            composer analyze
+          else
+            echo "PHPStan not configured, skipping..."
+          fi
+
+  # JavaScript/TypeScript Linting with ESLint
+  js-lint:
+    name: JavaScript/TypeScript Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run ESLint
+        run: npm run lint:js
+        continue-on-error: true
+        
+      - name: Run Prettier check
+        run: npm run format:check
+        continue-on-error: true
+
+  # CSS/SCSS Linting with Stylelint
+  css-lint:
+    name: CSS/SCSS Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          
+      - name: Install dependencies
+        run: npm ci
+        
+      - name: Run Stylelint
+        run: npm run lint:css
+        continue-on-error: true
+
+  # Markdown Linting
+  markdown-lint:
+    name: Markdown Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          
+      - name: Install markdownlint-cli
+        run: npm install -g markdownlint-cli
+        
+      - name: Run Markdownlint
+        run: markdownlint "**/*.md" --ignore node_modules --ignore vendor
+        continue-on-error: true
+
+  # Shell Script Linting with ShellCheck
+  shell-lint:
+    name: Shell Script Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          
+      - name: Run ShellCheck
+        run: |
+          # Find all shell scripts and run shellcheck
+          find . -name "*.sh" -not -path "./node_modules/*" -not -path "./vendor/*" | xargs -r shellcheck
+        continue-on-error: true
+
+  # API Linting with Spectral (if OpenAPI/AsyncAPI files exist)
+  api-lint:
+    name: API Specification Linting
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          
+      - name: Install Spectral
+        run: npm install -g @stoplight/spectral-cli
+        
+      - name: Run Spectral
+        run: |
+          # Check if API spec files exist
+          if find . -name "*.yaml" -o -name "*.yml" -o -name "openapi.json" -o -name "swagger.json" | grep -v node_modules | grep -v vendor | head -1; then
+            spectral lint "**/*.{yaml,yml,json}" --ignore-unknown-format
+          else
+            echo "No API specification files found, skipping Spectral linting"
+          fi
+        continue-on-error: true
+
+  # Security Scanning
+  security-scan:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      # PHP Security scanning
+      - name: PHP Security Checker
+        uses: symfonycorp/security-checker-action@v5
+        if: hashFiles('composer.lock') != ''
+        
+      # Node.js Security scanning
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        if: hashFiles('package-lock.json') != ''
+        with:
+          node-version: '18'
+          
+      - name: npm audit
+        if: hashFiles('package-lock.json') != ''
+        run: npm audit --audit-level moderate
+        continue-on-error: true
+
+  # Overall status check
+  ci-status:
+    name: CI Status Check
+    runs-on: ubuntu-latest
+    needs: [php-lint, js-lint, css-lint, markdown-lint, shell-lint, api-lint, security-scan]
+    if: always()
+    
+    steps:
+      - name: Check CI Results
+        run: |
+          echo "PHP Lint: ${{ needs.php-lint.result }}"
+          echo "JS Lint: ${{ needs.js-lint.result }}"
+          echo "CSS Lint: ${{ needs.css-lint.result }}"
+          echo "Markdown Lint: ${{ needs.markdown-lint.result }}"
+          echo "Shell Lint: ${{ needs.shell-lint.result }}"
+          echo "API Lint: ${{ needs.api-lint.result }}"
+          echo "Security Scan: ${{ needs.security-scan.result }}"
+          
+          if [[ "${{ needs.php-lint.result }}" == "failure" ]]; then
+            echo "❌ PHP linting failed"
+            exit 1
+          fi
+          
+          echo "✅ CI checks completed"
