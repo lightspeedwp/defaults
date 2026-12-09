@@ -24,14 +24,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI workflow for automated linting
 
 ### Changed
+- CI template actions updated to current majors: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/cache@v6`
+- CI template runtimes updated: Node.js 26 (was EOL 18) and PHP matrix 8.2–8.5 (was EOL 7.4–8.2)
+- Added `dependabot.yml` for the shared Composer tooling in `00-global`
 
 ### Deprecated
 
 ### Removed
 
 ### Fixed
+- PHPCS ruleset now references existing sniffs (`Universal.Arrays.DisallowShortArraySyntax`, `Generic.Formatting.DisallowMultipleStatements`, `WordPress.Files.FileName`, `Universal.Operators.DisallowShortTernary`) instead of renamed/removed ones that made PHPCS abort
+- CI template: dropped `--no-suggest` (removed in Composer 2), guarded npm jobs on `package-lock.json`, fixed the always-true Spectral file check and shellcheck-quoted output redirects
 
 ### Security
+- CI template: replaced the abandoned Symfony security-checker action with `composer audit`
 
 ## [1.0.0] - YYYY-MM-DD
 
