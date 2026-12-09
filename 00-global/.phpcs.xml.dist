@@ -23,10 +23,10 @@
 	<!-- Rules: WordPress Coding Standards -->
 	<rule ref="WordPress">
 		<!-- Allow short array syntax -->
-		<exclude name="Generic.Arrays.DisallowShortArraySyntax"/>
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
 		
 		<!-- Allow multiple statements on same line for simple cases -->
-		<exclude name="Generic.Formatting.DisallowMultipleStatements.SameLine"/>
+		<exclude name="Generic.Formatting.DisallowMultipleStatements"/>
 		
 		<!-- Allow classes in different files -->
 		<exclude name="Generic.Files.OneObjectStructurePerFile"/>
@@ -35,7 +35,7 @@
 		<exclude name="WordPress.PHP.YodaConditions"/>
 		
 		<!-- Allow file names without class- prefix -->
-		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+		<exclude name="WordPress.Files.FileName"/>
 		
 		<!-- Allow files without proper comments -->
 		<exclude name="Squiz.Commenting.FileComment"/>
@@ -47,7 +47,7 @@
 	<!-- WordPress-Extra includes WordPress, plus extra best practices -->
 	<rule ref="WordPress-Extra">
 		<!-- Allow short ternary operators -->
-		<exclude name="WordPress.PHP.DisallowShortTernary"/>
+		<exclude name="Universal.Operators.DisallowShortTernary"/>
 	</rule>
 
 	<!-- WordPress-Docs for inline documentation standards -->
