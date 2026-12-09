@@ -1,0 +1,13 @@
+# Dependabot configuration for the shared defaults.
+# The only manifest lives in 00-global (the template shipped to downstream repos).
+# The template workflow is nested under 00-global/.github/workflows, which the
+# github-actions ecosystem cannot scan (it only reads the root .github/workflows),
+# so only Composer is configured here.
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/00-global"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
