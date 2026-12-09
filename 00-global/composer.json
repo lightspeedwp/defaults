@@ -18,7 +18,7 @@
     "phpcompatibility/phpcompatibility-wp": "^2.1",
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
     "phpstan/phpstan": "^1.10",
-    "phpunit/phpunit": "^9.6 || ^10.0",
+    "phpunit/phpunit": "^13.4.8",
     "mockery/mockery": "^1.6",
     "brain/monkey": "^2.6"
   },
