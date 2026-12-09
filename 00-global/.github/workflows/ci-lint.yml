@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ['7.4', '8.0', '8.1', '8.2']
+        php-version: ['8.2', '8.3', '8.4', '8.5']
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -32,17 +32,17 @@ jobs:
         
       - name: Get Composer Cache Directory
         id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
         
       - name: Cache Composer packages
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: ${{ runner.os }}-composer-
           
       - name: Install dependencies
-        run: composer install --prefer-dist --no-progress --no-suggest
+        run: composer install --prefer-dist --no-progress
         
       - name: Run PHPCS
         run: composer lint -- --report=checkstyle | cs2pr
@@ -62,22 +62,30 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-        
+        uses: actions/checkout@v7
+
+      - name: Detect package-lock.json
+        id: lockfile
+        run: echo "exists=$([ -f package-lock.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        if: steps.lockfile.outputs.exists == 'true'
+        uses: actions/setup-node@v7
         with:
-          node-version: '18'
+          node-version: '26'
           cache: 'npm'
           
       - name: Install dependencies
+        if: steps.lockfile.outputs.exists == 'true'
         run: npm ci
         
       - name: Run ESLint
+        if: steps.lockfile.outputs.exists == 'true'
         run: npm run lint:js
         continue-on-error: true
         
       - name: Run Prettier check
+        if: steps.lockfile.outputs.exists == 'true'
         run: npm run format:check
         continue-on-error: true
 
@@ -88,18 +96,25 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-        
+        uses: actions/checkout@v7
+
+      - name: Detect package-lock.json
+        id: lockfile
+        run: echo "exists=$([ -f package-lock.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        if: steps.lockfile.outputs.exists == 'true'
+        uses: actions/setup-node@v7
         with:
-          node-version: '18'
+          node-version: '26'
           cache: 'npm'
           
       - name: Install dependencies
+        if: steps.lockfile.outputs.exists == 'true'
         run: npm ci
         
       - name: Run Stylelint
+        if: steps.lockfile.outputs.exists == 'true'
         run: npm run lint:css
         continue-on-error: true
 
@@ -110,12 +125,12 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '18'
+          node-version: '26'
           
       - name: Install markdownlint-cli
         run: npm install -g markdownlint-cli
@@ -131,7 +146,7 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         
       - name: Install ShellCheck
         run: |
@@ -141,7 +156,7 @@ jobs:
       - name: Run ShellCheck
         run: |
           # Find all shell scripts and run shellcheck
-          find . -name "*.sh" -not -path "./node_modules/*" -not -path "./vendor/*" | xargs -r shellcheck
+          find . -name "*.sh" -not -path "./node_modules/*" -not -path "./vendor/*" -print0 | xargs -0 -r shellcheck
         continue-on-error: true
 
   # API Linting with Spectral (if OpenAPI/AsyncAPI files exist)
@@ -151,20 +166,21 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '18'
+          node-version: '26'
           
       - name: Install Spectral
         run: npm install -g @stoplight/spectral-cli
         
       - name: Run Spectral
         run: |
-          # Check if API spec files exist
-          if find . -name "*.yaml" -o -name "*.yml" -o -name "openapi.json" -o -name "swagger.json" | grep -v node_modules | grep -v vendor | head -1; then
+          # Lint only when API spec files exist
+          if find . \( -name "*.yaml" -o -name "*.yml" -o -name "openapi.json" -o -name "swagger.json" \) \
+              -not -path "./node_modules/*" -not -path "./vendor/*" -not -path "./.github/*" | head -1 | grep -q .; then
             spectral lint "**/*.{yaml,yml,json}" --ignore-unknown-format
           else
             echo "No API specification files found, skipping Spectral linting"
@@ -178,19 +194,19 @@ jobs:
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         
-      # PHP Security scanning
-      - name: PHP Security Checker
-        uses: symfonycorp/security-checker-action@v5
+      # PHP Security scanning (composer audit; the Symfony security-checker is abandoned)
+      - name: PHP Security Audit
         if: hashFiles('composer.lock') != ''
+        run: composer audit
         
       # Node.js Security scanning
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         if: hashFiles('package-lock.json') != ''
         with:
-          node-version: '18'
+          node-version: '26'
           
       - name: npm audit
         if: hashFiles('package-lock.json') != ''
